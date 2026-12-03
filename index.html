@@ -238,6 +238,7 @@
     .preset-button { min-width: 52px; padding: .4rem .55rem; border: 1px solid var(--border); border-radius: var(--radius-btn); background: var(--surface); cursor: pointer; font-weight: 700; }
     .preset-button[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
     .custom-time { display: inline-flex; align-items: center; gap: .45rem; margin-top: .75rem; }
+    .custom-time label { font-weight: 600; }
     .custom-time input { width: 90px; min-height: 40px; }
     .builder-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin-top: 1rem; }
     .builder-form .wide { grid-column: 1 / -1; }
@@ -411,10 +412,11 @@
           <button class="preset-button" type="button" data-seconds="90" aria-pressed="false">90s</button>
           <button class="preset-button" type="button" data-seconds="120" aria-pressed="false">120s</button>
         </div>
-        <label class="custom-time" for="custom-seconds">Custom seconds (10–600)
+        <div class="custom-time">
+          <label for="custom-seconds">Custom seconds (10–600)</label>
           <input class="input" id="custom-seconds" type="number" min="10" max="600" step="1" value="60">
           <button class="button button-secondary button-small" id="set-custom-time" type="button">Set</button>
-        </label>
+        </div>
         <div class="timer-actions">
           <button class="button button-primary button-small" id="timer-toggle" type="button">Start</button>
           <button class="button button-secondary button-small" id="timer-add" type="button">＋15s</button>
@@ -561,9 +563,13 @@
       }
 
       function isWeight(item) {
+        var date = item && typeof item.date === 'string' ? new Date(item.date + 'T12:00:00') : null;
         return !!item && typeof item.id === 'string' && typeof item.date === 'string' &&
           /^\d{4}-\d{2}-\d{2}$/.test(item.date) && Number.isFinite(item.weight) &&
-          item.weight >= 20 && item.weight <= 500 && new Date(item.date + 'T00:00:00').toString() !== 'Invalid Date';
+          item.weight >= 20 && item.weight <= 500 && date !== null && !Number.isNaN(date.getTime()) &&
+          date.getFullYear() === Number(item.date.slice(0, 4)) &&
+          date.getMonth() + 1 === Number(item.date.slice(5, 7)) &&
+          date.getDate() === Number(item.date.slice(8, 10));
       }
 
       function loadWeights() {
@@ -781,7 +787,10 @@
       }
 
       function playTick() {
-        if (!timerMuted && timerRemaining <= 3 && timerRemaining > 0) playTone(740, getAudioContext().currentTime, .14, .12);
+        if (!timerMuted && timerRemaining <= 3 && timerRemaining > 0) {
+          var context = getAudioContext();
+          if (context) playTone(740, context.currentTime, .14, .12);
+        }
       }
 
       function playChime() {
